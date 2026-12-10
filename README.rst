@@ -34,8 +34,7 @@ database are found in the NuoDB documentation `System Requirements`_ page.
 +--------------------+----------------------------------------+
 |nuodump             |GNU/Linux or Windows                    |
 +--------------------+----------------------------------------+
-|nuodb-migrator      |Java 8 or 11                            |
-+--------------------+----------------------------------------+
+
 
 Also included are SQL drivers:
 
