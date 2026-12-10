@@ -35,7 +35,6 @@ database are found in the NuoDB documentation `System Requirements`_ page.
 |nuodump             |GNU/Linux or Windows                    |
 +--------------------+----------------------------------------+
 
-
 Also included are SQL drivers:
 
 +------------------+---------------------+
