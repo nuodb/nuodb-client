@@ -28,7 +28,11 @@ class PyNuodbPackage(Package):
                              bundle=Bundles.CLIENT,
                              package=self.__PKGNAME,
                              notes="""
-    For improved performance, install the Python cryptography package:
+    This is a pure-Python build of the driver without its compiled
+    accelerator module.  For the best performance, install the driver from
+    PyPI instead, which provides the accelerator and the cryptography package:
+        python -m pip install pynuodb
+    Alternatively, install only the Python cryptography package:
         python -m pip install cryptography
 """)]
         # There's only one, make it simple
