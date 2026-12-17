@@ -90,11 +90,15 @@ class PyPIMetadata(object):
 
     __FRIENDLYURL = 'https://pypi.org/pypi/{}'
     __METAURL = __FRIENDLYURL + '/json'
+    __VERSIONURL = __FRIENDLYURL + '/{}/json'
     __TITLE = 'PyPI'
 
-    def __init__(self, repo, extension='.tar.gz'):
+    def __init__(self, repo, extension='.tar.gz', version=None):
         super(PyPIMetadata, self).__init__()
-        url = self.__METAURL.format(repo)
+        if version is None:
+            url = self.__METAURL.format(repo)
+        else:
+            url = self.__VERSIONURL.format(repo, version)
         self.metadata = json.loads(_getremotedata(url))
         self.version = self.metadata['info']['version']
         self.friendlyurl = self.__FRIENDLYURL.format(repo)
