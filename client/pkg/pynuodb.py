@@ -1,4 +1,4 @@
-# (C) Copyright NuoDB, Inc. 2019-2023  All Rights Reserved.
+# (C) Copyright NuoDB, Inc. 2019-2026  All Rights Reserved.
 #
 # Add the nuodb-python client
 
