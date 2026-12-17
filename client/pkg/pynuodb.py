@@ -4,11 +4,12 @@
 
 import os
 import shutil
+import zipfile
 
-from client.artifact import PyPIMetadata
+from client.artifact import PyPIMetadata, Artifact
 from client.package import Package
 from client.stage import Stage
-from client.utils import Globals, rmdir, mkdir, rmfile, pipinstall, getcontents
+from client.utils import Globals, rmdir, mkdir, rmfile, getcontents
 from client.bundles import Bundles
 
 
@@ -16,11 +17,16 @@ class PyNuodbPackage(Package):
     """Add the NuoDB nuodb-python client."""
 
     __PKGNAME = 'pynuodb'
-    __PUREDEPS = ['tzlocal<5.4', 'jdcal']
+    __PUREDEPS = [('tzlocal', '5.3.1'), ('jdcal', None)]
+    __WINDEPS = [('tzdata', None)]
+    __PLATFORMS = {'lin-x64': '.manylinux_2_17_x86_64.whl',
+                   'lin-arm64': '.manylinux_2_17_aarch64.whl',
+                   'win-x64': '-win_amd64.whl'}
 
     def __init__(self):
         super(PyNuodbPackage, self).__init__(self.__PKGNAME)
         self._file = None
+        self._wheels = []
 
         self.staged = [Stage(self.__PKGNAME,
                              title='Python Driver (pynuodb)',
@@ -38,20 +44,29 @@ class PyNuodbPackage(Package):
         # There's only one, make it simple
         self.stage = self.staged[0]
 
-    def unpack(self):
-        pypi = PyPIMetadata(self.__PKGNAME)
+    def download(self):
+        pypi = PyPIMetadata(self.__PKGNAME, extension=self.__PLATFORMS[Globals.target])
         self.set_repo(pypi.friendlytitle, pypi.friendlyurl)
         self.setversion(pypi.version)
 
-        rmdir(self.pkgroot)
-        mkdir(self.pkgroot)
-        pipinstall('%s==%s' % (self.__PKGNAME, pypi.version), self.pkgroot,
-                   ['--no-deps', '--no-compile'])
         deps = list(self.__PUREDEPS)
         if Globals.target.startswith('win'):
-            deps.append('tzdata')
-        for dep in deps:
-            pipinstall(dep, self.pkgroot, ['--no-compile'])
+            deps += self.__WINDEPS
+
+        metas = [pypi] + [PyPIMetadata(name, extension='-none-any.whl', version=version)
+                          for name, version in deps]
+        self._wheels = []
+        for meta in metas:
+            wheel = Artifact(self.name, os.path.basename(meta.pkgurl), meta.pkgurl)
+            wheel.update()
+            self._wheels.append(wheel)
+
+    def unpack(self):
+        rmdir(self.pkgroot)
+        mkdir(self.pkgroot)
+        for wheel in self._wheels:
+            with zipfile.ZipFile(wheel.path) as whl:
+                whl.extractall(self.pkgroot)
 
         pkgdir = os.path.join(self.pkgroot, self.__PKGNAME)
         for f in os.listdir(pkgdir):
