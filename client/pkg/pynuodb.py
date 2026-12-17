@@ -16,7 +16,7 @@ class PyNuodbPackage(Package):
     """Add the NuoDB nuodb-python client."""
 
     __PKGNAME = 'pynuodb'
-    __PUREDEPS = ['tzlocal', 'jdcal']
+    __PUREDEPS = ['tzlocal<5.4', 'jdcal']
 
     def __init__(self):
         super(PyNuodbPackage, self).__init__(self.__PKGNAME)
