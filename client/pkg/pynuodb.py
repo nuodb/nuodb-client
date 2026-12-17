@@ -41,12 +41,13 @@ class PyNuodbPackage(Package):
 
         rmdir(self.pkgroot)
         mkdir(self.pkgroot)
-        pipinstall('%s==%s' % (self.__PKGNAME, pypi.version), self.pkgroot, ['--no-deps'])
+        pipinstall('%s==%s' % (self.__PKGNAME, pypi.version), self.pkgroot,
+                   ['--no-deps', '--no-compile'])
         deps = list(self.__PUREDEPS)
         if Globals.target.startswith('win'):
             deps.append('tzdata')
         for dep in deps:
-            pipinstall(dep, self.pkgroot)
+            pipinstall(dep, self.pkgroot, ['--no-compile'])
 
         pkgdir = os.path.join(self.pkgroot, self.__PKGNAME)
         for f in os.listdir(pkgdir):
