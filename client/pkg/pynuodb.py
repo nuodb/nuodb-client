@@ -8,7 +8,7 @@ import shutil
 from client.artifact import PyPIMetadata
 from client.package import Package
 from client.stage import Stage
-from client.utils import rmdir, mkdir, rmfile, pipinstall, getcontents
+from client.utils import Globals, rmdir, mkdir, rmfile, pipinstall, getcontents
 from client.bundles import Bundles
 
 
@@ -42,7 +42,10 @@ class PyNuodbPackage(Package):
         rmdir(self.pkgroot)
         mkdir(self.pkgroot)
         pipinstall('%s==%s' % (self.__PKGNAME, pypi.version), self.pkgroot, ['--no-deps'])
-        for dep in self.__PUREDEPS:
+        deps = list(self.__PUREDEPS)
+        if Globals.target.startswith('win'):
+            deps.append('tzdata')
+        for dep in deps:
             pipinstall(dep, self.pkgroot)
 
         pkgdir = os.path.join(self.pkgroot, self.__PKGNAME)
