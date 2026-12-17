@@ -1,2 +1,2 @@
-__all__ = ['nuodb', 'odbc', 'jdbc', 'migrator', 'hibernate',
+__all__ = ['nuodb', 'odbc', 'jdbc', 'hibernate',
            'pynuodb', 'pynuoadmin']
