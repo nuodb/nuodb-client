@@ -1,6 +1,6 @@
 @echo off
 REM -- Invoke the NuoDB Admin command-line tool
-REM (C) Copyright 2019-2023 NuoDB, Inc.  All Rights Reserved.
+REM (C) Copyright 2019-2026 NuoDB, Inc.  All Rights Reserved.
 
 setlocal
 
@@ -43,5 +43,5 @@ if not exist "%pkghome%\%cli%" (
 )
 
 :run
-set "PYTHONPATH=%pkghome%;%PYTHONPATH%"
+set "PYTHONPATH=%pkghome%\..\pynuoadmin-lib;%pkghome%;%PYTHONPATH%"
 "%pycmd%" -m pynuoadmin.nuodb_cli %*

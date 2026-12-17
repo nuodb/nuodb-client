@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# (C) Copyright NuoDB, Inc. 2019-2023  All Rights Reserved.
+# (C) Copyright NuoDB, Inc. 2019-2026  All Rights Reserved.
 
 # Unfortunately, ksh93 defines builtin aliases even when run non-interactively.
 unalias -a
@@ -36,5 +36,5 @@ case $("$_python" --version 2>&1) in
     (*) die "nuocmd requires Python 3 (found $_python)" ;;
 esac
 
-export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}$_home/$_pkgdir"
+export PYTHONPATH="$_home/etc/python/pynuoadmin-lib:${PYTHONPATH:+$PYTHONPATH:}$_home/$_pkgdir"
 exec "$_python" -m pynuoadmin.nuocmd "$@"
