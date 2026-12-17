@@ -8,7 +8,7 @@ import shutil
 from client.artifact import PyPIMetadata
 from client.package import Package
 from client.stage import Stage
-from client.utils import rmdir, mkdir, pipinstall, getcontents
+from client.utils import rmdir, mkdir, rmfile, pipinstall, getcontents
 from client.bundles import Bundles
 
 
@@ -16,6 +16,7 @@ class PyNuodbPackage(Package):
     """Add the NuoDB nuodb-python client."""
 
     __PKGNAME = 'pynuodb'
+    __PUREDEPS = ['tzlocal', 'jdcal']
 
     def __init__(self):
         super(PyNuodbPackage, self).__init__(self.__PKGNAME)
@@ -23,7 +24,7 @@ class PyNuodbPackage(Package):
 
         self.staged = [Stage(self.__PKGNAME,
                              title='Python Driver (pynuodb)',
-                             requirements='Python 2 or 3',
+                             requirements='Python 3.9 or later',
                              bundle=Bundles.CLIENT,
                              package=self.__PKGNAME,
                              notes="""
@@ -40,7 +41,14 @@ class PyNuodbPackage(Package):
 
         rmdir(self.pkgroot)
         mkdir(self.pkgroot)
-        pipinstall('%s==%s' % (self.__PKGNAME, pypi.version), self.pkgroot)
+        pipinstall('%s==%s' % (self.__PKGNAME, pypi.version), self.pkgroot, ['--no-deps'])
+        for dep in self.__PUREDEPS:
+            pipinstall(dep, self.pkgroot)
+
+        pkgdir = os.path.join(self.pkgroot, self.__PKGNAME)
+        for f in os.listdir(pkgdir):
+            if f.startswith('_fetch.') and not f.endswith('.py'):
+                rmfile(os.path.join(pkgdir, f))
 
     def install(self):
         files = os.listdir(self.pkgroot)
