@@ -425,7 +425,7 @@ def runout(args, **kwargs):
         return (1, '', str(ex))
 
 
-def pipinstall(pkgname, pkgroot):
+def pipinstall(pkgname, pkgroot, options=None):
     # Use pip to install a package and its prerequisites.
     if Globals.pythonversion == 2:
         exes = ['nuopython', 'python2', 'python']
@@ -445,5 +445,6 @@ def pipinstall(pkgname, pkgroot):
         raise CommandError("Incorrect python intepreter version; want %d got %s:\n%s"
                            % (Globals.pythonversion, py, (out + err).rstrip()))
     run([py, '-m', 'pip', 'install', '--disable-pip-version-check',
-         '--isolated', '--no-cache-dir', '--no-input', '-t', pkgroot,
-         pkgname + '; python_version < "%d"' % (Globals.pythonversion+1)])
+         '--isolated', '--no-cache-dir', '--no-input', '-t', pkgroot]
+        + (options or [])
+        + [pkgname + '; python_version < "%d"' % (Globals.pythonversion+1)])
