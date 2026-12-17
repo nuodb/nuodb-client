@@ -1,4 +1,4 @@
-# (C) Copyright NuoDB, Inc. 2019-2023  All Rights Reserved.
+# (C) Copyright NuoDB, Inc. 2019-2026  All Rights Reserved.
 #
 # Add the pynuoadmin client
 
@@ -29,7 +29,12 @@ This pulls the latest version available from PyPI.
                              title='NuoAdmin Driver (pynuoadmin)',
                              requirements='Python 3',
                              bundle=Bundles.CLIENT,
-                             package=self.__PKGNAME)]
+                             package=self.__PKGNAME,
+                             notes="""
+    The nuocmd command uses its own copy of the pynuodb driver, installed in
+    etc/python/pynuoadmin-lib, because pynuoadmin is not yet compatible with
+    the pynuodb driver installed in etc/python/site-packages.
+""")]
 
         self.stage = self.staged[0]
 
@@ -56,32 +61,60 @@ This pulls the latest version available from PyPI.
             pipinstall('pathlib2 < 2.3.7', self.pkgroot)
         pipinstall('%s[completion]==%s' % (self.__PKGNAME, pypi.version), self.pkgroot)
 
+        rmdir(self.libroot)
+        dists = [f for f in os.listdir(self.pkgroot)
+                 if f.startswith('pynuodb-') and f.endswith('-info')]
+        if dists:
+            mkdir(self.libroot)
+            pipinstall('pynuodb==%s' % self.__distname(dists[0])[1], self.libroot)
+
+    @property
+    def libroot(self):
+        return self.pkgroot + '-lib'
+
+    @staticmethod
+    def __distname(entry):
+        if entry.endswith('.dist-info') or entry.endswith('.egg-info'):
+            parts = entry.rsplit('.', 1)[0].split('-')
+            return (parts[0].lower(), parts[1] if len(parts) > 1 else None)
+        return (entry.lower(), None)
+
+    def __toplevel(self, root):
+        if not os.path.isdir(root):
+            return []
+        return [f for f in os.listdir(root) if f not in ('bin', 'etc', '__pycache__')]
+
     def install(self):
         nopyc = shutil.ignore_patterns('*.pyc', '*.pyo')
 
         # We want all the packages, but not bin / etc / et.al.
-        files = os.listdir(self.pkgroot)
-        if 'bin' in files:
-            files.remove('bin')
-        if 'etc' in files:
-            files.remove('etc')
+        libfiles = self.__toplevel(self.libroot)
+        libnames = set(self.__distname(f)[0] for f in libfiles)
+        files = [f for f in self.__toplevel(self.pkgroot)
+                 if self.__distname(f)[0] not in libnames]
 
         site = os.path.join('etc', 'python', 'site-packages')
+        lib = os.path.join('etc', 'python', 'pynuoadmin-lib')
 
         self.stage.stage(site, files, ignore=nopyc)
+        if libfiles:
+            self.stage.stage(lib, [os.path.join(self.libroot, f) for f in libfiles],
+                             ignore=nopyc)
 
-        # We don't want to list all the pip-installed site-lisp package content
-        for pth in files:
-            if 'pynuoadmin' not in pth:
-                self.stage.omitcontents.append(os.path.join(site, pth))
-                for f in getcontents(os.path.join(self.pkgroot, pth)):
-                    self.stage.omitcontents.append(os.path.join(site, pth, f))
+        for dest, root, entries in ((site, self.pkgroot, files),
+                                    (lib, self.libroot, libfiles)):
+            # We don't want to list all the pip-installed site-lisp package content
+            for pth in entries:
+                if 'pynuoadmin' not in pth:
+                    self.stage.omitcontents.append(os.path.join(dest, pth))
+                    for f in getcontents(os.path.join(root, pth)):
+                        self.stage.omitcontents.append(os.path.join(dest, pth, f))
 
-        # But, add the site-package root elements to the contents output
-        for pth in files:
-            if ('pynuoadmin' not in pth and 'dist-info' not in pth
-                    and 'egg-info' not in pth and not pth.endswith('.pyc')):
-                self.stage.extracontents.append(os.path.join(site, pth))
+            # But, add the site-package root elements to the contents output
+            for pth in entries:
+                if ('pynuoadmin' not in pth and 'dist-info' not in pth
+                        and 'egg-info' not in pth and not pth.endswith('.pyc')):
+                    self.stage.extracontents.append(os.path.join(dest, pth))
 
         nuodb = self.get_package('nuodb')
 
